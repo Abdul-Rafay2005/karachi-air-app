@@ -1,0 +1,37 @@
+{
+  "method": "terciles of historical composite exposure score (all areas pooled, 2021-2026)",
+  "thresholds": {
+    "Acute cognitive & decision effects": [
+      0.333495855680156,
+      0.6667025041443198
+    ],
+    "Alzheimer's disease": [
+      0.35190638712823014,
+      0.6496773296928327
+    ],
+    "Cognitive decline / impairment": [
+      0.3656551110677718,
+      0.6329225263773769
+    ],
+    "Dementia": [
+      0.35295419912237924,
+      0.6466712503169186
+    ],
+    "Parkinson's disease": [
+      0.3333950092637737,
+      0.6667025041443198
+    ],
+    "Vascular dementia": [
+      0.3333950092637737,
+      0.6667025041443198
+    ]
+  },
+  "reference_median": {
+    "PM2.5": 38.26083333333333,
+    "PM10": 103.21291666666669,
+    "CO": 466.745,
+    "NO2": 11.54125,
+    "SO2": 7.96625,
+    "O3": 58.61166666666667
+  }
+}

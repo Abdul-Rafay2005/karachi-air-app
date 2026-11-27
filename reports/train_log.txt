@@ -1,0 +1,28 @@
+training table: (54075, 42)
+[fold1] PM2.5: rf RMSE 49.4 | xgb 47.5 | clim 46.6 | persist 59.1  (5s)
+[fold1] PM10: rf RMSE 93.9 | xgb 86.7 | clim 90.1 | persist 89.1  (8s)
+[fold1] CO: rf RMSE 730.8 | xgb 704.7 | clim 677.1 | persist 864.3  (12s)
+[fold1] NO2: rf RMSE 20.4 | xgb 19.5 | clim 18.9 | persist 23.8  (15s)
+[fold1] SO2: rf RMSE 7.4 | xgb 7.1 | clim 7.2 | persist 9.2  (19s)
+[fold1] O3: rf RMSE 21.1 | xgb 20.1 | clim 19.5 | persist 26.0  (23s)
+[fold2] PM2.5: rf RMSE 39.0 | xgb 38.2 | clim 39.9 | persist 50.7  (27s)
+[fold2] PM10: rf RMSE 64.4 | xgb 61.3 | clim 63.5 | persist 72.7  (32s)
+[fold2] CO: rf RMSE 635.5 | xgb 610.3 | clim 613.6 | persist 785.4  (37s)
+[fold2] NO2: rf RMSE 18.4 | xgb 17.7 | clim 17.6 | persist 22.9  (42s)
+[fold2] SO2: rf RMSE 6.9 | xgb 6.7 | clim 6.5 | persist 9.0  (47s)
+[fold2] O3: rf RMSE 21.7 | xgb 21.1 | clim 20.9 | persist 26.5  (51s)
+[fold3] PM2.5: rf RMSE 39.5 | xgb 38.1 | clim 45.3 | persist 32.9  (58s)
+[fold3] PM10: rf RMSE 64.8 | xgb 60.5 | clim 69.7 | persist 61.4  (65s)
+[fold3] CO: rf RMSE 839.5 | xgb 859.8 | clim 949.9 | persist 353.7  (72s)
+[fold3] NO2: rf RMSE 27.0 | xgb 28.4 | clim 28.6 | persist 10.3  (78s)
+[fold3] SO2: rf RMSE 10.1 | xgb 10.7 | clim 11.8 | persist 5.7  (85s)
+[fold3] O3: rf RMSE 28.1 | xgb 27.6 | clim 29.3 | persist 31.3  (92s)
+POOLED PM2.5: best=xgb  rf: MAE 28.1/RMSE 42.5/R2 0.21  xgb: MAE 27.6/RMSE 41.1/R2 0.26  climatology: MAE 31.0/RMSE 44.2/R2 0.15  persistence: MAE 29.2/RMSE 47.1/R2 0.03
+POOLED PM10: best=xgb  rf: MAE 54.6/RMSE 74.4/R2 -0.22  xgb: MAE 51.2/RMSE 69.4/R2 -0.06  climatology: MAE 58.8/RMSE 74.7/R2 -0.23  persistence: MAE 52.7/RMSE 73.7/R2 -0.20
+POOLED CO: best=xgb  rf: MAE 519.5/RMSE 753.8/R2 0.02  xgb: MAE 536.7/RMSE 750.1/R2 0.03  climatology: MAE 552.4/RMSE 788.0/R2 -0.07  persistence: MAE 361.7/RMSE 669.9/R2 0.23
+POOLED NO2: best=rf  rf: MAE 16.5/RMSE 22.9/R2 -0.08  xgb: MAE 17.2/RMSE 23.2/R2 -0.11  climatology: MAE 16.9/RMSE 23.2/R2 -0.10  persistence: MAE 10.3/RMSE 19.0/R2 0.26
+POOLED SO2: best=rf  rf: MAE 6.3/RMSE 8.5/R2 0.20  xgb: MAE 6.6/RMSE 8.7/R2 0.16  climatology: MAE 6.9/RMSE 9.3/R2 0.05  persistence: MAE 4.7/RMSE 7.9/R2 0.32
+POOLED O3: best=xgb  rf: MAE 17.6/RMSE 24.5/R2 0.41  xgb: MAE 16.9/RMSE 23.8/R2 0.44  climatology: MAE 17.1/RMSE 24.4/R2 0.41  persistence: MAE 20.3/RMSE 28.5/R2 0.20
+
+Refitting final models on all data ...
+done in 2.3 min

@@ -1,0 +1,508 @@
+{
+  "files": {
+    "Clifton_DHA": {
+      "file": "karachi_Clifton_DHA_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.8138,
+      "longitude": 67.03,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1965.05,
+        "PM10": 2183.34,
+        "CO": 27771.0,
+        "NO2": 833.51,
+        "SO2": 156.4,
+        "O3": 743.87
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 911
+      }
+    },
+    "Gadap_SuperHwy": {
+      "file": "karachi_Gadap_SuperHwy_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 25.05,
+      "longitude": 67.2,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1252.91,
+        "PM10": 1379.76,
+        "CO": 18798.83,
+        "NO2": 394.82,
+        "SO2": 215.53,
+        "O3": 492.1
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 633
+      }
+    },
+    "Gulshan_UoK": {
+      "file": "karachi_Gulshan_UoK_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.94,
+      "longitude": 67.115,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1252.91,
+        "PM10": 1379.76,
+        "CO": 18798.83,
+        "NO2": 394.82,
+        "SO2": 215.53,
+        "O3": 492.1
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 633
+      }
+    },
+    "Karachi_Centre": {
+      "file": "karachi_Karachi_Centre_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.8607,
+      "longitude": 67.0011,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1965.05,
+        "PM10": 2183.34,
+        "CO": 27771.0,
+        "NO2": 833.51,
+        "SO2": 156.4,
+        "O3": 743.87
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 911
+      }
+    },
+    "Keamari_Port": {
+      "file": "karachi_Keamari_Port_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.83,
+      "longitude": 66.98,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1965.05,
+        "PM10": 2183.34,
+        "CO": 27771.0,
+        "NO2": 833.51,
+        "SO2": 156.4,
+        "O3": 743.87
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 911
+      }
+    },
+    "Korangi_Landhi": {
+      "file": "karachi_Korangi_Landhi_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.83,
+      "longitude": 67.13,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 2551.09,
+        "PM10": 2781.63,
+        "CO": 24566.65,
+        "NO2": 647.07,
+        "SO2": 211.72,
+        "O3": 1178.74
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 1211
+      }
+    },
+    "Malir_Airport": {
+      "file": "karachi_Malir_Airport_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.9065,
+      "longitude": 67.1608,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 1252.91,
+        "PM10": 1379.76,
+        "CO": 18798.83,
+        "NO2": 394.82,
+        "SO2": 215.53,
+        "O3": 492.1
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 633
+      }
+    },
+    "North_Karachi": {
+      "file": "karachi_North_Karachi_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.97,
+      "longitude": 67.06,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 943.9,
+        "PM10": 1407.73,
+        "CO": 14526.37,
+        "NO2": 329.02,
+        "SO2": 167.85,
+        "O3": 560.76
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 799
+      }
+    },
+    "Orangi_Town": {
+      "file": "karachi_Orangi_Town_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.95,
+      "longitude": 66.99,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 943.9,
+        "PM10": 1407.73,
+        "CO": 14526.37,
+        "NO2": 329.02,
+        "SO2": 167.85,
+        "O3": 560.76
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 799
+      }
+    },
+    "Port_Qasim": {
+      "file": "karachi_Port_Qasim_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.78,
+      "longitude": 67.34,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 808.26,
+        "PM10": 1309.83,
+        "CO": 12390.14,
+        "NO2": 342.73,
+        "SO2": 301.36,
+        "O3": 692.37
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 312
+      }
+    },
+    "SITE_Industrial": {
+      "file": "karachi_SITE_Industrial_openweather_2021_2026.xlsx",
+      "rows": 49225,
+      "start": "2021-01-01 05:00:00",
+      "end": "2026-09-30 05:00:00",
+      "latitude": 24.905,
+      "longitude": 66.978,
+      "duplicate_timestamps": 0,
+      "missing_hours_in_range": 1128,
+      "-9999_codes_per_pollutant": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "missing_values_after_cleaning": {
+        "PM2.5": 0,
+        "PM10": 1,
+        "CO": 0,
+        "NO2": 2,
+        "SO2": 0,
+        "O3": 1
+      },
+      "max_value": {
+        "PM2.5": 943.9,
+        "PM10": 1407.73,
+        "CO": 14526.37,
+        "NO2": 329.02,
+        "SO2": 167.85,
+        "O3": 560.76
+      },
+      "zero_hours": {
+        "PM2.5": 5,
+        "PM10": 5,
+        "CO": 0,
+        "NO2": 0,
+        "SO2": 0,
+        "O3": 799
+      }
+    }
+  },
+  "notes": [
+    "11 location files contain only 5 distinct pollutant datasets (locations in a group have identical values for every hour).",
+    "Source is modelled OpenWeatherMap data (not monitor readings).",
+    "No health / disease data exist in the Karachi files. Disease records cannot be matched by location and date, so no supervised disease model can be trained.",
+    "Extreme spikes (e.g. PM2.5 > 2000 ug/m3) are kept as delivered, not edited."
+  ],
+  "groups": {
+    "G1": [
+      "Clifton_DHA",
+      "Karachi_Centre",
+      "Keamari_Port"
+    ],
+    "G2": [
+      "Gadap_SuperHwy",
+      "Gulshan_UoK",
+      "Malir_Airport"
+    ],
+    "G3": [
+      "Korangi_Landhi"
+    ],
+    "G4": [
+      "North_Karachi",
+      "Orangi_Town",
+      "SITE_Industrial"
+    ],
+    "G5": [
+      "Port_Qasim"
+    ]
+  },
+  "daily": {
+    "first_day": "2021-01-01",
+    "last_day": "2026-09-30",
+    "days_per_group": 2099,
+    "missing_days_per_pollutant": {
+      "PM2.5": 240,
+      "PM10": 240,
+      "CO": 240,
+      "NO2": 240,
+      "SO2": 240,
+      "O3": 240
+    }
+  }
+}

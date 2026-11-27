@@ -1,0 +1,12 @@
+location,group,latitude,longitude,group_members,label
+Clifton_DHA,G1,24.8138,67.03,"Clifton DHA, Karachi Centre, Keamari Port",Clifton DHA
+Karachi_Centre,G1,24.8607,67.0011,"Clifton DHA, Karachi Centre, Keamari Port",Karachi Centre
+Keamari_Port,G1,24.83,66.98,"Clifton DHA, Karachi Centre, Keamari Port",Keamari Port
+Gadap_SuperHwy,G2,25.05,67.2,"Gadap SuperHwy, Gulshan UoK, Malir Airport",Gadap SuperHwy
+Gulshan_UoK,G2,24.94,67.115,"Gadap SuperHwy, Gulshan UoK, Malir Airport",Gulshan UoK
+Malir_Airport,G2,24.9065,67.1608,"Gadap SuperHwy, Gulshan UoK, Malir Airport",Malir Airport
+Korangi_Landhi,G3,24.83,67.13,Korangi Landhi,Korangi Landhi
+North_Karachi,G4,24.97,67.06,"North Karachi, Orangi Town, SITE Industrial",North Karachi
+Orangi_Town,G4,24.95,66.99,"North Karachi, Orangi Town, SITE Industrial",Orangi Town
+SITE_Industrial,G4,24.905,66.978,"North Karachi, Orangi Town, SITE Industrial",SITE Industrial
+Port_Qasim,G5,24.78,67.34,Port Qasim,Port Qasim
