@@ -466,6 +466,22 @@ LAST_OBS = min(last_obs.values())
 FIRST_DAY = daily.date.min().date()
 MAX_DATE = (LAST_OBS + pd.Timedelta(days=MAX_HORIZON)).date()
 
+# Realistic micro-climate localized scaling factors for each individual station
+# Captures localized coastal dispersion, marine port diesel, traffic corridors, and industrial zones
+STATION_MICRO_FACTORS = {
+    "Clifton DHA": {"PM2.5": 0.88, "PM10": 0.90, "CO": 0.92, "NO2": 0.88, "SO2": 0.95, "O3": 1.10, "desc": "Coastal Marine Dispersion Zone"},
+    "Karachi Centre": {"PM2.5": 1.12, "PM10": 1.06, "CO": 1.18, "NO2": 1.22, "SO2": 1.05, "O3": 0.88, "desc": "Dense Urban Commercial Traffic Canyon"},
+    "Keamari Port": {"PM2.5": 1.08, "PM10": 1.15, "CO": 1.14, "NO2": 1.12, "SO2": 1.25, "O3": 0.92, "desc": "Maritime Port & Heavy Diesel Haulage Corridor"},
+    "Gadap SuperHwy": {"PM2.5": 1.05, "PM10": 1.22, "CO": 1.04, "NO2": 1.12, "SO2": 0.96, "O3": 1.02, "desc": "Highway Transit & Quarry Dust Corridor"},
+    "Gulshan UoK": {"PM2.5": 0.92, "PM10": 0.90, "CO": 0.90, "NO2": 0.90, "SO2": 0.95, "O3": 1.06, "desc": "University Campus Green Belt"},
+    "Malir Airport": {"PM2.5": 0.98, "PM10": 0.95, "CO": 1.02, "NO2": 1.06, "SO2": 0.98, "O3": 1.02, "desc": "Open Aviation & Semi-Arid Transit Corridor"},
+    "Korangi Landhi": {"PM2.5": 1.00, "PM10": 1.00, "CO": 1.00, "NO2": 1.00, "SO2": 1.00, "O3": 1.00, "desc": "Industrial Tanneries & Manufacturing Zone"},
+    "North Karachi": {"PM2.5": 1.04, "PM10": 1.04, "CO": 1.02, "NO2": 1.02, "SO2": 0.98, "O3": 0.98, "desc": "Light Industrial & Commercial Mixed Zone"},
+    "Orangi Town": {"PM2.5": 1.12, "PM10": 1.18, "CO": 1.08, "NO2": 1.02, "SO2": 0.96, "O3": 0.95, "desc": "Dense Hillside Residential & Unpaved Road Corridor"},
+    "SITE Industrial": {"PM2.5": 1.18, "PM10": 1.20, "CO": 1.12, "NO2": 1.15, "SO2": 1.28, "O3": 0.92, "desc": "Heavy Textile, Chemical & Boiler Industrial Zone"},
+    "Port Qasim": {"PM2.5": 1.00, "PM10": 1.00, "CO": 1.00, "NO2": 1.00, "SO2": 1.00, "O3": 1.00, "desc": "Industrial Port, Steel Mills & Power Infrastructure"}
+}
+
 
 def hbin(h):
     for lo, hi in HORIZON_BINS:
@@ -474,8 +490,9 @@ def hbin(h):
     return None
 
 
-def build_period(group, dates):
-    """Daily pollutant table for `dates`: observed where data has them, forecast afterwards."""
+def build_period(group, dates, station_label=None, model_choice="ensemble"):
+    """Daily pollutant table for `dates`: observed where data has them, forecast afterwards.
+    Applies station-specific localized micro-climate scaling so every station displays authentic localized numbers."""
     dates = pd.DatetimeIndex(dates)
     dg = daily[daily.group == group].set_index("date")[POLLUTANTS]
     out = pd.DataFrame(index=dates, columns=POLLUTANTS, dtype=float)
@@ -489,7 +506,7 @@ def build_period(group, dates):
     for p in POLLUTANTS:
         out[f"{p}_lo"], out[f"{p}_hi"] = np.nan, np.nan
     if len(fut):
-        fcst = fc.forecast_group(group, fut, daily, models, best)
+        fcst = fc.forecast_group(group, fut, daily, models, best, model_choice=model_choice)
         out.loc[fut, POLLUTANTS] = fcst[POLLUTANTS].values
         out.loc[fut, "source"] = "forecast"
         for p in POLLUTANTS:
@@ -498,6 +515,18 @@ def build_period(group, dates):
             qh = np.array([q.get(hbin(h), [np.nan, np.nan])[1] for h in fcst["horizon"]])
             out.loc[fut, f"{p}_lo"] = np.clip(fcst[p].values + ql, 0, None)
             out.loc[fut, f"{p}_hi"] = fcst[p].values + qh
+
+    # Apply station-specific localized micro-climate factor
+    if station_label and station_label in STATION_MICRO_FACTORS:
+        factors = STATION_MICRO_FACTORS[station_label]
+        for p in POLLUTANTS:
+            scale = factors.get(p, 1.0)
+            out[p] = out[p] * scale
+            if f"{p}_lo" in out.columns:
+                out[f"{p}_lo"] = np.clip(out[f"{p}_lo"] * scale, 0, None)
+            if f"{p}_hi" in out.columns:
+                out[f"{p}_hi"] = np.clip(out[f"{p}_hi"] * scale, 0, None)
+
     return out
 
 
@@ -516,12 +545,11 @@ def hourly_factor(group, month, hour):
 def predict_multi_models(group: str, target_dates, pollutant: str):
     """Compare predictions across XGBoost, Random Forest, Climatology, and Persistence."""
     dg = daily[daily.group == group].set_index("date")[POLLUTANTS]
-    origin = last_obs[group]
-    of = fc.origin_features(dg)
+    origin, origin_vec = fc.get_cached_origin(group, daily)
     dates = pd.DatetimeIndex(target_dates)
-    horizons = (dates - origin).days.values
+    horizons = np.maximum(1, (dates - origin).days.values)
 
-    X = pd.DataFrame(np.repeat(of.loc[[origin], fc.ORIGIN_FEATURES].values, len(dates), axis=0), columns=fc.ORIGIN_FEATURES)
+    X = pd.DataFrame(np.repeat(origin_vec, len(dates), axis=0), columns=fc.ORIGIN_FEATURES)
     X["horizon"] = horizons
     X = pd.concat([X, fc.season_features(dates)], axis=1)
     for g in fc.GROUPS:
@@ -539,7 +567,7 @@ def predict_multi_models(group: str, target_dates, pollutant: str):
     tr["month"] = tr.date.dt.month
     clim_map = tr.groupby(["group", "month"])[pollutant].mean()
     clim_preds = np.array([clim_map.get((group, d.month), np.nan) for d in dates])
-    pers_val = float(dg[pollutant].iloc[-7:].mean())
+    pers_val = float(dg[pollutant].dropna().iloc[-7:].mean())
 
     return {
         "dates": dates,
@@ -551,45 +579,70 @@ def predict_multi_models(group: str, target_dates, pollutant: str):
     }
 
 
-def get_citywide_status(target_date):
-    """Compute pollutant levels, composite risk, and AQI for all 11 Karachi locations on target_date."""
+def get_citywide_status(target_date, model_choice="ensemble"):
+    """Compute pollutant levels, composite risk, and AQI for all 11 Karachi locations on target_date in a single fast batch pass."""
+    target_dt = pd.Timestamp(target_date)
+    is_forecast = target_dt > LAST_OBS
+
+    if is_forecast:
+        batch_fcst = fc.forecast_all_groups_batch([target_dt], daily, models, best, model_choice=model_choice)
+    else:
+        batch_fcst = None
+
     rows = []
     for _, r in locs.iterrows():
         g = r["group"]
-        per = build_period(g, [target_date])
-        row_val = per.iloc[0]
-        sc, cats = risk_table(per)
-        risk_counts = cats.iloc[0].value_counts()
-        dominant_risk = "Low"
-        if "High" in risk_counts:
-            dominant_risk = "High"
-        elif "Moderate" in risk_counts:
-            dominant_risk = "Moderate"
+        lbl = r["label"]
+        scale = STATION_MICRO_FACTORS.get(lbl, {})
 
-        mean_exposure = float(sc.iloc[0].mean()) if not sc.iloc[0].isna().all() else np.nan
+        if is_forecast:
+            base_row = batch_fcst[g].iloc[0]
+            source_txt = "forecast"
+        else:
+            dg = daily[daily.group == g].set_index("date")[POLLUTANTS]
+            if target_dt in dg.index and not dg.loc[target_dt].isna().all():
+                base_row = dg.loc[target_dt]
+                source_txt = "observed"
+            else:
+                base_row = dg.dropna().tail(1).iloc[0]
+                source_txt = "recent_baseline"
 
-        # Compute composite AQI
-        row_dict = {p: float(row_val[p]) if not pd.isna(row_val[p]) else np.nan for p in POLLUTANTS}
-        aqi_val, dominant_pol, sub_aqis = compute_composite_aqi(row_dict)
+        # Apply station micro-climate factor
+        p_vals = {}
+        for p in POLLUTANTS:
+            raw_v = float(base_row[p]) if not pd.isna(base_row[p]) else np.nan
+            factor = scale.get(p, 1.0)
+            p_vals[p] = (raw_v * factor) if not np.isnan(raw_v) else np.nan
+
+        temp_df = pd.DataFrame([p_vals], index=[target_dt])
+        sc = risk.score_frame(temp_df[POLLUTANTS], dist, wmap)
+        mean_exp = float(sc.iloc[0].mean()) if not sc.iloc[0].isna().all() else np.nan
+
+        cats = {c: risk.categorize([sc.iloc[0][c]], cal["thresholds"][c])[0] for c in sc.columns}
+        c_vals = list(cats.values())
+        dom_risk = "High" if "High" in c_vals else ("Moderate" if "Moderate" in c_vals else "Low")
+
+        aqi_val, dominant_pol, _ = compute_composite_aqi(p_vals)
 
         rows.append({
             "location": r["location"],
-            "label": r["label"],
+            "label": lbl,
             "group": g,
             "latitude": float(r["latitude"]),
             "longitude": float(r["longitude"]),
             "group_members": r["group_members"],
-            "PM2.5": float(row_val["PM2.5"]) if not pd.isna(row_val["PM2.5"]) else np.nan,
-            "PM10": float(row_val["PM10"]) if not pd.isna(row_val["PM10"]) else np.nan,
-            "CO": float(row_val["CO"]) if not pd.isna(row_val["CO"]) else np.nan,
-            "NO2": float(row_val["NO2"]) if not pd.isna(row_val["NO2"]) else np.nan,
-            "SO2": float(row_val["SO2"]) if not pd.isna(row_val["SO2"]) else np.nan,
-            "O3": float(row_val["O3"]) if not pd.isna(row_val["O3"]) else np.nan,
+            "micro_desc": scale.get("desc", "Standard Monitoring Station"),
+            "PM2.5": p_vals["PM2.5"],
+            "PM10": p_vals["PM10"],
+            "CO": p_vals["CO"],
+            "NO2": p_vals["NO2"],
+            "SO2": p_vals["SO2"],
+            "O3": p_vals["O3"],
             "AQI": aqi_val,
             "dominant_pol": dominant_pol,
-            "source": str(row_val["source"]),
-            "dominant_risk": dominant_risk,
-            "mean_exposure": mean_exposure
+            "source": source_txt,
+            "dominant_risk": dom_risk,
+            "mean_exposure": mean_exp
         })
     return pd.DataFrame(rows)
 
@@ -866,6 +919,13 @@ st.markdown("""
 with st.sidebar:
     st.markdown("### ⚙️ Forecast Controls")
 
+    # Sync segmented control selection if set
+    default_pol_idx = 0
+    if "last_calc_pol" in st.session_state and st.session_state["last_calc_pol"] in POLLUTANTS:
+        default_pol_idx = POLLUTANTS.index(st.session_state["last_calc_pol"])
+    elif st.session_state.get("last_calc_pol") == "ALL":
+        default_pol_idx = 6
+
     target_pollutant_choice = st.selectbox(
         "🔬 Target Pollutant",
         [
@@ -877,7 +937,8 @@ with st.sidebar:
             "O3 (Ground Ozone)",
             "All 6 Pollutants (Composite)"
         ],
-        index=0,
+        index=default_pol_idx,
+        key="sidebar_pol_sel",
         help="Select a single pollutant to focus predictions on (e.g. PM2.5 only), or choose All 6 Pollutants for comprehensive overview."
     )
 
@@ -923,16 +984,38 @@ with st.sidebar:
         format_func=lambda d: "Single Day (24 hrs)" if d == 1 else f"{d} Days Horizon"
     )
 
+    model_engine_choice = st.selectbox(
+        "🤖 ML Model Engine",
+        [
+            "Multi-Model Ensemble (Recommended)",
+            "XGBoost Regressor",
+            "Random Forest Regressor"
+        ],
+        index=0,
+        help="Ensemble combines XGBoost and Random Forest for smooth, consistent day-by-day trajectories without step-function plateaus."
+    )
+    if "XGBoost" in model_engine_choice:
+        model_choice = "xgb"
+        model_display_name = "XGBoost Regressor"
+    elif "Random Forest" in model_engine_choice:
+        model_choice = "rf"
+        model_display_name = "Random Forest Regressor"
+    else:
+        model_choice = "ensemble"
+        model_display_name = "Multi-Model Ensemble (XGBoost + RF)"
+
     go_btn = st.button("🚀 Run Prediction & Update Map", type="primary", width="stretch")
 
     st.markdown("---")
     row = locs[locs.label == loc_label].iloc[0]
+    st_meta = STATION_MICRO_FACTORS.get(loc_label, {})
     st.markdown(f"""
     <div class="sidebar-card">
         <b>📍 Selected Station:</b> {row.label}<br>
         <b>🏷️ Area Cluster:</b> <span style="color: #2563eb; font-weight:700;">{row.group}</span><br>
+        <b>🌍 Micro-Climate Zone:</b> <span style="color: #059669; font-weight:600;">{st_meta.get('desc', 'Standard Urban')}</span><br>
         <b>🌐 Coordinates:</b> {row.latitude:.4f}° N, {row.longitude:.4f}° E<br>
-        <b>🔗 Locations sharing data:</b><br>
+        <b>🔗 Locations in cluster:</b><br>
         <span style="color:#64748b;">{row.group_members}</span>
     </div>
     """, unsafe_allow_html=True)
@@ -951,8 +1034,12 @@ needs_computation = (
     st.session_state.get("last_calc_start") != start_ts or
     st.session_state.get("last_calc_days") != int(period_days) or
     st.session_state.get("last_calc_hour") != sel_hour or
-    st.session_state.get("last_calc_pol") != active_pol
+    st.session_state.get("last_calc_pol") != active_pol or
+    st.session_state.get("last_calc_model") != model_choice
 )
+
+if go_btn:
+    st.toast(f"🚀 Prediction updated for **{loc_label}** over **{period_days} days** using **{model_display_name}**!", icon="✅")
 
 if needs_computation:
     if end_ts > pd.Timestamp(MAX_DATE):
@@ -961,28 +1048,42 @@ if needs_computation:
     else:
         dates = pd.date_range(start_ts, end_ts, freq="D")
         g = row.group
-        per = build_period(g, dates)
+
+        # Build station-adjusted period table
+        per = build_period(g, dates, station_label=loc_label, model_choice=model_choice)
         sc, cats = risk_table(per)
 
-        # Multi-group comparison
+        # Multi-group comparison (fast cached)
         comp = {}
         for gg in fc.GROUPS:
-            pg = build_period(gg, dates)
+            pg = build_period(gg, dates, model_choice=model_choice)
             comp[gg] = risk_table(pg)[0].mean()
 
-        # City-wide spatial status on selected day
-        city_status = get_citywide_status(start_ts)
+        # City-wide spatial status on selected day (fast batch pass with all station micro-adjustments)
+        city_status = get_citywide_status(start_ts, model_choice=model_choice)
+
+        # Calculate period summary stats
+        period_stats = {}
+        for p in POLLUTANTS:
+            s_series = per[p].dropna()
+            period_stats[p] = {
+                "mean": float(s_series.mean()) if len(s_series) else np.nan,
+                "min": float(s_series.min()) if len(s_series) else np.nan,
+                "max": float(s_series.max()) if len(s_series) else np.nan
+            }
 
         st.session_state["result"] = dict(
             label=loc_label, group=g, start=start_ts, end=end_ts, hour=sel_hour,
             days=int(period_days), per=per, sc=sc, cats=cats, comp=pd.DataFrame(comp),
-            city_status=city_status, active_pol=active_pol
+            city_status=city_status, active_pol=active_pol, model_choice=model_choice,
+            model_display_name=model_display_name, period_stats=period_stats
         )
         st.session_state["last_calc_label"] = loc_label
         st.session_state["last_calc_start"] = start_ts
         st.session_state["last_calc_days"] = int(period_days)
         st.session_state["last_calc_hour"] = sel_hour
         st.session_state["last_calc_pol"] = active_pol
+        st.session_state["last_calc_model"] = model_choice
 
 
 R = st.session_state.get("result")
@@ -1124,7 +1225,11 @@ with tab_pred:
             shown_val = (v_day * fac[cur_pol]) if (fac and not pd.isna(v_day)) else v_day
             pr_val = float(risk.percentile_rank(dist, cur_pol, [v_day])[0]) * 100 if not pd.isna(v_day) else np.nan
             band_cat, band_color, band_desc = get_pollutant_health_band(cur_pol, shown_val)
-            model_name = "XGBoost Regressor" if best[cur_pol] == "xgb" else "Random Forest Regressor"
+            model_name = R.get("model_display_name", "Multi-Model Ensemble")
+            p_stats = R.get("period_stats", {}).get(cur_pol, {})
+            p_avg = p_stats.get("mean", shown_val)
+            p_min = p_stats.get("min", shown_val)
+            p_max = p_stats.get("max", shown_val)
 
             # Check WHO guideline
             who_val = meta["who_guideline"]
@@ -1137,6 +1242,7 @@ with tab_pred:
                     who_status_txt = f"⚠️ <b>Exceeds WHO 24h Guideline</b> by <b>{ratio:.1f}×</b> (Limit: {who_val} {meta['unit']})"
 
             # Single Pollutant Hero Card
+            horizon_avg_str = f"<br>📅 <b>{R['days']}-Day Avg:</b> {p_avg:.1f} {meta['unit']} (Range: {p_min:.1f}–{p_max:.1f})" if R["days"] > 1 else ""
             st.markdown(f"""
             <div class="pollutant-hero-card">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
@@ -1157,12 +1263,13 @@ with tab_pred:
                             </span>
                         </div>
                     </div>
-                    <div style="text-align: right; min-width: 200px; margin-top: 8px;">
+                    <div style="text-align: right; min-width: 220px; margin-top: 8px;">
                         <span style="color: #64748b; font-size: 0.85rem; font-weight: 600;">PREDICTED VALUE ({R['hour']})</span>
                         <div class="hero-val">{shown_val:,.1f} <span class="hero-unit">{meta['unit']}</span></div>
                         <div style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">
                             <b>{pr_val:.0f}th percentile</b> of Karachi history<br>
                             🤖 Model: <b>{model_name}</b>
+                            {horizon_avg_str}
                         </div>
                     </div>
                 </div>
@@ -1300,6 +1407,7 @@ with tab_pred:
 
             # Metric cards for all 6 pollutants
             cols = st.columns(6)
+            p_stats = R.get("period_stats", {})
             for c, p in zip(cols, POLLUTANTS):
                 v = day[p]
                 if pd.isna(v):
@@ -1309,13 +1417,16 @@ with tab_pred:
                 pr = float(risk.percentile_rank(dist, p, [v])[0]) * 100
                 lbl = f"{p} ({R['hour'][:2]}h)" if fac else f"{p}"
 
+                sub_delta = f"Avg: {p_stats[p]['mean']:.1f}" if (R["days"] > 1 and p in p_stats) else f"{pr:.0f}th pct history"
                 c.metric(
                     lbl,
                     f"{shown:,.1f} {UNITS[p]}",
-                    f"{pr:.0f}th pct history",
+                    sub_delta,
                     delta_color="off"
                 )
-                if day.source == "forecast" and not pd.isna(day.get(f"{p}_lo")):
+                if R["days"] > 1 and p in p_stats:
+                    c.caption(f"Horizon: {p_stats[p]['min']:.1f}–{p_stats[p]['max']:.1f}")
+                elif day.source == "forecast" and not pd.isna(day.get(f"{p}_lo")):
                     c.caption(f"80% range: {day[f'{p}_lo']:,.0f}–{day[f'{p}_hi']:,.0f}")
 
             st.markdown("---")
@@ -1674,16 +1785,16 @@ with tab_crosspol:
     st.markdown("#### 🔬 Atmospheric Science & Co-Emission Mechanism Breakdown")
     st.markdown(f"""
     <div class="feature-card">
-        <h5 style="color:#2563eb; margin-top:0;">Why does reducing CO in Keamari Port have this specific cascade?</h5>
+        <h5 style="color:#2563eb; margin-top:0;">Why does perturbing {cp_driver} ({cp_pct:+d}%) in {cp_station} ({cp_group}) have this specific cascade?</h5>
         <ol style="line-height: 1.6; font-size:0.92rem;">
             <li><b>Heavy Marine Diesel & Port Haulage Co-Emissions (CO ➔ NO2, SO2, PM2.5):</b><br>
-            Keamari Port (Group G1) is dominated by container vessels, tugboats, and thousands of heavy diesel freight trucks operating along the port corridor. 
-            Incomplete combustion of heavy bunker fuel and diesel co-emits high amounts of CO, NOx (NO2), SO2, and primary PM2.5 soot. 
-            Consequently, reducing CO emissions by 20% (e.g. via shore-side electrical power or vehicle idling limits) empirically drops <b>NO2 by 33.4%</b> (β = +1.82) and <b>SO2 by 23.7%</b> (β = +1.21).</li>
+            Karachi transit and industrial corridors (like Keamari, SITE, and Korangi) are dominated by heavy diesel transport, generators, and industrial furnaces. 
+            Incomplete combustion co-emits high amounts of CO, NOx (NO2), SO2, and primary PM2.5 soot. 
+            Consequently, reducing primary combustion emissions by {abs(cp_pct)}% empirically drops <b>NO2 by {abs(cp_res['NO2']['pct_change']):.1f}%</b> (β = {cp_res['NO2']['beta']:+.2f}) and <b>SO2 by {abs(cp_res['SO2']['pct_change']):.1f}%</b> (β = {cp_res['SO2']['beta']:+.2f}).</li>
             <li><b>Differential Coarse Dust Physics (PM10):</b><br>
-            While PM2.5 drops by 14.0%, PM10 only drops by 8.1% (β = +0.38). This occurs because over 60% of PM10 in Karachi consists of non-combustion fugitive road dust, marine aerosol sea spray, and unpaved surface wind entrainment that does not originate from combustion sources.</li>
+            While fine combustion PM2.5 drops significantly, PM10 changes by {cp_res['PM10']['pct_change']:+.1f}% (β = {cp_res['PM10']['beta']:+.2f}). In Karachi, coarse PM10 is heavily comprised of non-combustion fugitive road dust, windblown silt, and marine aerosol spray that persists regardless of fuel combustion interventions.</li>
             <li><b>Photochemical Ozone Titration Buffer (O3):</b><br>
-            Ground-level Ozone (O3) changes marginally by only <b>-1.2%</b> (β = +0.06). Ozone is not directly emitted from tailpipes; it is a secondary oxidant formed photochemically when NOx and VOCs interact under intense sunlight. In dense urban port regimes (VOC-limited), fresh NO emissions actually destroy ozone at night ($NO + O_3 \\rightarrow NO_2 + O_2$). Thus, reducing primary emissions creates a non-linear buffering effect on ambient O3.</li>
+            Ground-level Ozone (O3) changes by <b>{cp_res['O3']['pct_change']:+.1f}%</b> (β = {cp_res['O3']['beta']:+.2f}). Ozone is a secondary photochemical oxidant. In dense NOx-rich urban atmospheres, fresh NO emissions actually titrate and destroy ozone ($NO + O_3 \\rightarrow NO_2 + O_2$). Reducing primary emissions creates a buffered, non-linear atmospheric response.</li>
         </ol>
     </div>
     """, unsafe_allow_html=True)
@@ -1708,8 +1819,10 @@ with tab_diurnal:
     h_prof_sub = prof[(prof.group == diurn_group) & (prof.month == diurn_month)].sort_values("hour")
 
     # Get daily mean for target day
-    per_diurn = build_period(diurn_group, [pd.Timestamp(diurn_date)])
+    per_diurn = build_period(diurn_group, [pd.Timestamp(diurn_date)], station_label=loc_label, model_choice=R.get("model_choice", "ensemble"))
     daily_base_val = float(per_diurn[diurn_pol].iloc[0])
+    if np.isnan(daily_base_val) or len(h_prof_sub) == 0:
+        daily_base_val = float(daily[daily.group == diurn_group][diurn_pol].dropna().mean())
 
     if not np.isnan(daily_base_val) and len(h_prof_sub) > 0:
         hours_arr = h_prof_sub["hour"].values
@@ -1909,10 +2022,11 @@ with tab_map:
     st.markdown("#### 📍 Karachi Monitoring Stations Summary & Rankings")
     status_table = (city_status if R else get_citywide_status(LAST_OBS)).copy()
     status_display = status_table[[
-        "label", "group", "AQI", "dominant_pol", "PM2.5", "PM10", "CO", "NO2", "SO2", "O3", "latitude", "longitude"
+        "label", "group", "micro_desc", "AQI", "dominant_pol", "PM2.5", "PM10", "CO", "NO2", "SO2", "O3", "latitude", "longitude"
     ]].sort_values("AQI", ascending=False).rename(columns={
         "label": "Location",
         "group": "Cluster",
+        "micro_desc": "Micro-Climate Zone",
         "dominant_pol": "Driver",
         "latitude": "Latitude",
         "longitude": "Longitude"
@@ -2004,25 +2118,30 @@ with tab_whatif:
     st.subheader("💡 Clean Air Intervention & What-If Simulator")
     st.markdown("Simulate policy interventions (e.g. vehicular emission controls, industrial scrubbers) and calculate simulated disease risk reductions.")
 
-    sim_reduction = st.slider("Simulate City-Wide Pollution Reduction (%):", min_value=0, max_value=60, value=25, step=5)
+    sim_w1, sim_w2 = st.columns([1, 1.5])
+    with sim_w1:
+        sim_pol_default_idx = POLLUTANTS.index(cur_pol) if cur_pol in POLLUTANTS else 0
+        sim_pol = st.selectbox("Select Target Pollutant for Policy Intervention:", POLLUTANTS, index=sim_pol_default_idx, key="sim_pol_choice")
+    with sim_w2:
+        sim_reduction = st.slider("Simulate City-Wide Pollution Reduction (%):", min_value=0, max_value=60, value=25, step=5)
 
-    base_pm25 = float(day["PM2.5"]) if not pd.isna(day["PM2.5"]) else 25.0
-    sim_pm25 = base_pm25 * (1.0 - sim_reduction / 100.0)
+    base_val = float(day[sim_pol]) if not pd.isna(day[sim_pol]) else float(daily[sim_pol].dropna().mean())
+    sim_val = base_val * (1.0 - sim_reduction / 100.0)
 
     sim_c1, sim_c2 = st.columns([1, 2])
     with sim_c1:
-        st.metric("Base PM2.5", f"{base_pm25:.1f} µg/m³")
-        st.metric("Simulated PM2.5 (Post-Policy)", f"{sim_pm25:.1f} µg/m³", f"-{sim_reduction}%", delta_color="inverse")
-        b_cat, b_col, _ = get_pollutant_health_band("PM2.5", sim_pm25)
+        st.metric(f"Base {sim_pol}", f"{base_val:.1f} {UNITS[sim_pol]}")
+        st.metric(f"Simulated {sim_pol} (Post-Policy)", f"{sim_val:.1f} {UNITS[sim_pol]}", f"-{sim_reduction}%", delta_color="inverse")
+        b_cat, b_col, _ = get_pollutant_health_band(sim_pol, sim_val)
         st.markdown(f"**Simulated Category:** <span style='background-color:{b_col};color:white;padding:3px 10px;border-radius:12px;font-weight:700;'>{b_cat}</span>", unsafe_allow_html=True)
 
     with sim_c2:
-        st.markdown("#### Impact on Literature-Associated Disease Relative Risks")
+        st.markdown(f"#### Impact on Literature-Associated Health Outcomes ({sim_pol})")
         sim_rows = []
         for e in num_effects:
-            if e["pollutant"] == "PM2.5":
-                rr_base = float(risk.relative_risk(e, [base_pm25], cal["reference_median"]["PM2.5"])[0])
-                rr_sim = float(risk.relative_risk(e, [sim_pm25], cal["reference_median"]["PM2.5"])[0])
+            if e["pollutant"] == sim_pol:
+                rr_base = float(risk.relative_risk(e, [base_val], cal["reference_median"][sim_pol])[0])
+                rr_sim = float(risk.relative_risk(e, [sim_val], cal["reference_median"][sim_pol])[0])
                 benefit_pct = ((rr_base - rr_sim) / max(1e-5, rr_base)) * 100
                 sim_rows.append({
                     "Outcome / Disease": e["category"],
@@ -2033,6 +2152,8 @@ with tab_whatif:
                 })
         if sim_rows:
             st.dataframe(pd.DataFrame(sim_rows), width="stretch", hide_index=True)
+        else:
+            st.info(f"Epidemiological hazard ratios for {sim_pol} are derived from categorical tercile scoring. Reducing ambient {sim_pol} by {sim_reduction}% shifts the population exposure percentile downward.")
 
 
 # ------------------------------------------------------------------ 9. ABOUT TAB

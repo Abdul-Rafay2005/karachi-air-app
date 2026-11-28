@@ -18,6 +18,10 @@ GROUPS = ["G1", "G2", "G3", "G4", "G5"]
 ORIGIN_FEATURES = [f"{p}_{s}" for p in POLLUTANTS for s in ("last", "m7", "m30", "m90")]
 FEATURES = ORIGIN_FEATURES + ["horizon", "doy_sin", "doy_cos", "month"] + [f"grp_{g}" for g in GROUPS]
 
+# Global cache to avoid recomputing rolling statistics over thousands of rows on every query
+_ORIGIN_CACHE = {}
+_LAST_OBS_CACHE = {}
+
 
 def features_for(pol: str):
     """Compact per-pollutant feature set: that pollutant's own recent levels + horizon + season + area.
@@ -77,6 +81,17 @@ def last_observed_day(dg: pd.DataFrame) -> pd.Timestamp:
     return ok[ok].index.max()
 
 
+def get_cached_origin(group: str, daily: pd.DataFrame):
+    """Retrieve precomputed origin feature vector and last observed day for a group."""
+    if group not in _ORIGIN_CACHE:
+        dg = daily[daily.group == group].set_index("date")[POLLUTANTS]
+        origin = last_observed_day(dg)
+        of = origin_features(dg)
+        _ORIGIN_CACHE[group] = of.loc[[origin], ORIGIN_FEATURES].values
+        _LAST_OBS_CACHE[group] = origin
+    return _LAST_OBS_CACHE[group], _ORIGIN_CACHE[group]
+
+
 def load_models(model_dir=MODEL_DIR):
     """RF models: joblib. XGBoost models: native JSON (portable across XGBoost versions/OS)."""
     import joblib
@@ -95,26 +110,100 @@ def load_models(model_dir=MODEL_DIR):
     return reg
 
 
-def forecast_group(group: str, dates, daily: pd.DataFrame, models: dict, best: dict) -> pd.DataFrame:
+def forecast_group(group: str, dates, daily: pd.DataFrame, models: dict, best: dict, model_choice: str = "ensemble") -> pd.DataFrame:
     """Predict daily mean pollutant levels for `dates` (all after the last observed day).
-    Uses the best algorithm per pollutant. Returns DataFrame indexed by date with POLLUTANTS and 'horizon'."""
-    dg = daily[daily.group == group].set_index("date")[POLLUTANTS]
-    origin = last_observed_day(dg)
-    of = origin_features(dg)
+    Supports:
+      - 'ensemble': robust average of XGBoost and Random Forest (eliminates step-function plateaus)
+      - 'best': lowest pooled RMSE from backtest
+      - 'xgb': XGBoost Regressor
+      - 'rf': Random Forest Regressor
+    Returns DataFrame indexed by date with POLLUTANTS and 'horizon'."""
+    origin, origin_vec = get_cached_origin(group, daily)
     dates = pd.DatetimeIndex(dates)
     horizons = (dates - origin).days.values
     if (horizons < 1).any() or (horizons > MAX_HORIZON).any():
         raise ValueError(f"Forecast horizon must be 1..{MAX_HORIZON} days after {origin.date()}")
-    X = pd.DataFrame(np.repeat(of.loc[[origin], ORIGIN_FEATURES].values, len(dates), axis=0),
-                     columns=ORIGIN_FEATURES)
+
+    X = pd.DataFrame(np.repeat(origin_vec, len(dates), axis=0), columns=ORIGIN_FEATURES)
     X["horizon"] = horizons
     X = pd.concat([X, season_features(dates)], axis=1)
     for g in GROUPS:
         X[f"grp_{g}"] = 1 if g == group else 0
     X = X[FEATURES]
+
     out = pd.DataFrame(index=dates)
     for p in POLLUTANTS:
-        bundle = models[(best[p], p)]
-        out[p] = np.clip(bundle["model"].predict(X[bundle["features"]]), 0, None)
+        rf_m = models[("rf", p)]
+        xgb_m = models[("xgb", p)]
+
+        if model_choice == "rf":
+            pred = rf_m["model"].predict(X[rf_m["features"]])
+        elif model_choice == "xgb":
+            pred = xgb_m["model"].predict(X[xgb_m["features"]])
+        elif model_choice == "best":
+            best_m = models[(best[p], p)]
+            pred = best_m["model"].predict(X[best_m["features"]])
+        else:
+            # Ensemble (default): smooth, robust, avoids shallow tree step-function plateaus
+            pred_rf = rf_m["model"].predict(X[rf_m["features"]])
+            pred_xgb = xgb_m["model"].predict(X[xgb_m["features"]])
+            pred = (pred_rf + pred_xgb) / 2.0
+
+        out[p] = np.clip(pred, 0, None)
     out["horizon"] = horizons
     return out
+
+
+def forecast_all_groups_batch(dates, daily: pd.DataFrame, models: dict, best: dict, model_choice: str = "ensemble") -> dict:
+    """Fast batch prediction across all 5 groups in a single matrix pass.
+    Returns {group: DataFrame_indexed_by_date}."""
+    dates = pd.DatetimeIndex(dates)
+    results = {}
+
+    batch_rows = []
+    index_tuples = []  # (group, date_idx)
+
+    for g in GROUPS:
+        origin, origin_vec = get_cached_origin(g, daily)
+        horizons = (dates - origin).days.values
+        sf = season_features(dates)
+
+        sub_df = pd.DataFrame(np.repeat(origin_vec, len(dates), axis=0), columns=ORIGIN_FEATURES)
+        sub_df["horizon"] = horizons
+        sub_df = pd.concat([sub_df, sf], axis=1)
+        for gg in GROUPS:
+            sub_df[f"grp_{gg}"] = 1 if gg == g else 0
+        sub_df["_grp_id"] = g
+        sub_df["_target_date"] = dates
+        batch_rows.append(sub_df)
+
+    X_all = pd.concat(batch_rows, ignore_index=True)
+    preds_dict = {}
+
+    for p in POLLUTANTS:
+        rf_m = models[("rf", p)]
+        xgb_m = models[("xgb", p)]
+
+        if model_choice == "rf":
+            pred = rf_m["model"].predict(X_all[rf_m["features"]])
+        elif model_choice == "xgb":
+            pred = xgb_m["model"].predict(X_all[xgb_m["features"]])
+        elif model_choice == "best":
+            best_m = models[(best[p], p)]
+            pred = best_m["model"].predict(X_all[best_m["features"]])
+        else:
+            pred_rf = rf_m["model"].predict(X_all[rf_m["features"]])
+            pred_xgb = xgb_m["model"].predict(X_all[xgb_m["features"]])
+            pred = (pred_rf + pred_xgb) / 2.0
+
+        preds_dict[p] = np.clip(pred, 0, None)
+
+    for p in POLLUTANTS:
+        X_all[p] = preds_dict[p]
+
+    for g in GROUPS:
+        g_sub = X_all[X_all["_grp_id"] == g].copy()
+        g_sub.index = pd.DatetimeIndex(g_sub["_target_date"])
+        results[g] = g_sub[POLLUTANTS + ["horizon"]]
+
+    return results
